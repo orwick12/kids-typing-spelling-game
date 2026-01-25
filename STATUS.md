@@ -8,6 +8,9 @@ MVP Build
 - Target age (4-5) and core loop defined (ADR-0002)
 - MVP prototype built (index.html, style.css, game.js)
 - QA verification complete (all 8 test cases pass)
+- Word list expanded (30 words: family names + zoo animals + simple words)
+- UI redesigned: pink/purple theme with rainbow accents
+- Added GO! button (no more "Press Enter" confusion)
 
 ## In progress
 - User testing with daughter
@@ -21,8 +24,11 @@ MVP Build
 - Input during celebration: can submit during 2.5s celebration causing odd state
 - Empty submit: pressing Enter with no input shows "Try again!" (minor confusion)
 
-## UX concern
-- Hint says "Press Enter when done!" — 4-year-old may not know where Enter key is
+## UX updates applied
+- Added big pink GO! button (no reading required)
+- Animated rainbow border around game card
+- Rainbow title text animation
+- Pink/purple color scheme throughout
 
 ## Decisions made
 - ADR-0001: Browser-only, no accounts, local storage
@@ -31,7 +37,7 @@ MVP Build
 ## Next 3 priorities
 1) Test with daughter, gather feedback
 2) Iterate based on what we learn
-3) Expand word list if core loop works
+3) Add categories/tiers if she masters current words
 
 ---
 

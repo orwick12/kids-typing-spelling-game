@@ -1,5 +1,16 @@
 // Word list for the game
-const words = ['cat', 'dog', 'sun', 'mom', 'dad', 'cup', 'hat', 'bed', 'red', 'big'];
+// Organized by category, all mixed together when played
+const words = [
+    // Family names
+    'Addison', 'Brian', 'Allahna', 'Isaac', 'Larry', 'Oscar',
+
+    // Zoo animals
+    'lion', 'bear', 'seal', 'fish', 'duck', 'frog', 'bird', 'deer',
+    'fox', 'pig', 'cow', 'owl', 'zebra', 'tiger',
+
+    // Simple words (original set)
+    'cat', 'dog', 'sun', 'mom', 'dad', 'cup', 'hat', 'bed', 'red', 'big'
+];
 
 // Game state
 let currentWordIndex = 0;
@@ -129,7 +140,8 @@ function checkAnswer() {
 
 // Confetti system
 const confettiParticles = [];
-const confettiColors = ['#ff6b6b', '#feca57', '#48dbfb', '#ff9ff3', '#54a0ff', '#5f27cd', '#00d2d3', '#1dd1a1'];
+// Pink, purple, and rainbow colors!
+const confettiColors = ['#ff69b4', '#ff1493', '#da70d6', '#ba55d3', '#9370db', '#ff6b9d', '#ffd700', '#00ff00', '#00bfff', '#ff4500'];
 
 class ConfettiParticle {
     constructor() {
@@ -224,6 +236,13 @@ wordInput.addEventListener('keypress', (e) => {
 });
 
 speakBtn.addEventListener('click', speakCurrentWord);
+
+// GO button - same as pressing Enter
+const goBtn = document.getElementById('go-btn');
+goBtn.addEventListener('click', () => {
+    checkAnswer();
+    wordInput.focus(); // Keep focus on input after clicking
+});
 
 // Initialize the game when voices are loaded
 function initGame() {
