@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spelling Fun!</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game-container">
+        <h1 id="title">Spelling Fun!</h1>
+
+        <div id="word-display">
+            <span id="target-word">cat</span>
+        </div>
+
+        <button id="speak-btn" aria-label="Hear the word again">
+            🔊 Hear Again
+        </button>
+
+        <div id="input-container">
+            <input
+                type="text"
+                id="word-input"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                placeholder="Type here..."
+            >
+        </div>
+
+        <p id="hint">Press Enter when done!</p>
+
+        <div id="message"></div>
+    </div>
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <script src="game.js"></script>
+</body>
+</html>
