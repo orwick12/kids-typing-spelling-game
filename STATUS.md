@@ -11,6 +11,7 @@ MVP Build
 - Word list expanded (30 words: family names + zoo animals + simple words)
 - UI redesigned: pink/purple theme with rainbow accents
 - Added GO! button (no more "Press Enter" confusion)
+- Added next-letter voice hints (speaks "Next letter is X" after each correct keystroke)
 
 ## In progress
 - User testing with daughter

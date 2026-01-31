@@ -73,6 +73,9 @@ function speakCurrentWord() {
     speak(word, 0.7);
 }
 
+// Track last spoken length for next-letter hints
+let lastSpokenLength = 0;
+
 // Show new word
 function showWord() {
     const word = shuffledWords[currentWordIndex];
@@ -86,6 +89,9 @@ function showWord() {
     wordInput.value = '';
     messageEl.textContent = '';
     messageEl.className = '';
+
+    // Reset the letter hint tracker
+    lastSpokenLength = 0;
 
     // Focus input
     wordInput.focus();
@@ -242,6 +248,30 @@ const goBtn = document.getElementById('go-btn');
 goBtn.addEventListener('click', () => {
     checkAnswer();
     wordInput.focus(); // Keep focus on input after clicking
+});
+
+// Speak the next letter after each correct keystroke
+wordInput.addEventListener('input', () => {
+    const typed = wordInput.value.toLowerCase();
+    const target = shuffledWords[currentWordIndex].toLowerCase();
+
+    // Only proceed if they've typed something new (not backspace to shorter)
+    if (typed.length <= lastSpokenLength) {
+        lastSpokenLength = typed.length;
+        return;
+    }
+    lastSpokenLength = typed.length;
+
+    // Check if what they've typed matches the start of the word
+    if (target.startsWith(typed)) {
+        // They're on track! Tell them the next letter
+        if (typed.length < target.length) {
+            const nextLetter = target[typed.length].toUpperCase();
+            speak('Next letter is ' + nextLetter, 1.0);
+        }
+        // If typed.length === target.length, word is complete - don't say anything
+    }
+    // If they typed wrong, stay silent - they'll find out when they click GO
 });
 
 // Initialize the game when voices are loaded
