@@ -1,35 +1,41 @@
 # Status — Kids Typing + Spelling Game
 
 ## Current milestone
-MVP Build
+v2 Polish (built, pending human visual check)
 
 ## What's done
 - Repo + GitHub Project board created
 - Target age (4-5) and core loop defined (ADR-0002)
 - MVP prototype built (index.html, style.css, game.js)
 - QA verification complete (all 8 test cases pass)
-- Word list expanded (30 words: family names + zoo animals + simple words)
-- UI redesigned: pink/purple theme with rainbow accents
+- Word list (~280 words, de-duplicated) with kid-friendly definitions
 - Added GO! button (no more "Press Enter" confusion)
 - Added next-letter voice hints (speaks "Next letter is X" after each correct keystroke)
+- **v2 Polish (2026-06-17):**
+  - Code split into focused files: words.js / storage.js / stickers.js / game.js
+    (plain scripts — still runs by double-clicking index.html)
+  - Fixed all 3 known bugs (double-init, input-during-celebration, empty submit)
+    + de-duplicated the word list
+  - Rounds of 5 words with a 5-segment progress bar
+  - Random emoji sticker reward per round + 🏆 collection board (ADR-0003)
+  - localStorage persistence (stickers + lifetime word/round counts)
+  - Visual redesign: refined soft-pastel theme (removed the rainbow/Comic-Sans noise)
+  - Automated tests: tests/logic.test.js (12) + tests/game-flow.test.js (22), all green
 
 ## In progress
-- User testing with daughter
+- Human visual check in Chrome, then user testing with daughter
 
 ## Risks / unknowns
 - Device target (desktop keyboard vs tablet)
 - Audio: TTS quality varies by browser (Chrome recommended)
 
-## Known bugs (low priority, edge cases)
-- Double-init race: if voiceschanged fires near 1s timeout, game may reshuffle unexpectedly
-- Input during celebration: can submit during 2.5s celebration causing odd state
-- Empty submit: pressing Enter with no input shows "Try again!" (minor confusion)
+## Known bugs
+- None outstanding (the 3 prior known bugs are fixed and covered by tests)
 
 ## UX updates applied
-- Added big pink GO! button (no reading required)
-- Animated rainbow border around game card
-- Rainbow title text animation
-- Pink/purple color scheme throughout
+- Big GO! button (no reading required)
+- 5-word rounds with progress bar + collectible sticker board
+- Calm, modern refined-pastel theme (one accent color, motion only on rewards)
 
 ## Decisions made
 - ADR-0001: Browser-only, no accounts, local storage

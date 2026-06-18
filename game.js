@@ -1,30 +1,36 @@
-// Word list for the game
-// Organized by category, all mixed together when played
-const words = [
-    // Family names
-    'Addison', 'Brian', 'Allahna', 'Isaac', 'Larry', 'Oscar',
+// Game loop: rounds, input handling, TTS, confetti, voice commands.
+// Data lives in words.js; persistence in storage.js; stickers in stickers.js.
+// Loaded as plain <script> tags (no modules) so it runs over file://.
 
-    // Zoo animals
-    'lion', 'bear', 'seal', 'fish', 'duck', 'frog', 'bird', 'deer',
-    'fox', 'pig', 'cow', 'owl', 'zebra', 'tiger',
+// --- Config ---
+const ROUND_SIZE = 5; // words per round before a sticker is earned
 
-    // Simple words (original set)
-    'cat', 'dog', 'sun', 'mom', 'dad', 'cup', 'hat', 'bed', 'red', 'big'
-];
-
-// Game state
-let currentWordIndex = 0;
+// --- Game state ---
 let shuffledWords = [];
+let currentWordIndex = 0;
+let roundProgress = 0;     // words spelled correctly in the current round
+let isLocked = false;      // true during celebrations/transitions — blocks input
+let gameStarted = false;   // guards against double-init race
+let state = defaultState(); // loaded from storage in initGame()
 
-// DOM elements
+// --- DOM elements ---
 const targetWordEl = document.getElementById('target-word');
 const wordInput = document.getElementById('word-input');
 const messageEl = document.getElementById('message');
 const speakBtn = document.getElementById('speak-btn');
+const goBtn = document.getElementById('go-btn');
+const progressBarEl = document.getElementById('progress-bar');
+const stickerRevealEl = document.getElementById('sticker-reveal');
+const stickerRevealFaceEl = document.getElementById('sticker-reveal-face');
+const boardBtn = document.getElementById('board-btn');
+const boardOverlay = document.getElementById('board-overlay');
+const boardGridEl = document.getElementById('sticker-board');
+const boardCloseBtn = document.getElementById('board-close');
+const boardProgressEl = document.getElementById('board-progress');
 const canvas = document.getElementById('confetti-canvas');
 const ctx = canvas.getContext('2d');
 
-// Resize canvas to full window
+// --- Canvas sizing ---
 function resizeCanvas() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
@@ -32,7 +38,7 @@ function resizeCanvas() {
 resizeCanvas();
 window.addEventListener('resize', resizeCanvas);
 
-// Shuffle array using Fisher-Yates algorithm
+// --- Utilities ---
 function shuffleArray(array) {
     const shuffled = [...array];
     for (let i = shuffled.length - 1; i > 0; i--) {
@@ -42,112 +48,230 @@ function shuffleArray(array) {
     return shuffled;
 }
 
-// Text-to-speech function
+// =====================================================================
+// Text-to-speech
+// =====================================================================
+let isSpeaking = false;
+let cachedVoice = null;
+
+function getBestVoice() {
+    if (cachedVoice) return cachedVoice;
+
+    const voices = speechSynthesis.getVoices();
+    if (voices.length === 0) return null;
+
+    const priorities = [
+        v => v.name.includes('Natural') && v.lang.startsWith('en'),
+        v => v.name.includes('Aria') && v.lang.startsWith('en'),
+        v => v.name.includes('Jenny') && v.lang.startsWith('en'),
+        v => v.name.includes('Ana') && v.lang.startsWith('en'),
+        v => v.name.includes('Samantha'),
+        v => v.name.includes('Google US English'),
+        v => v.name.includes('Microsoft Zira'),
+        v => v.lang.startsWith('en'),
+    ];
+
+    for (const test of priorities) {
+        const match = voices.find(test);
+        if (match) {
+            cachedVoice = match;
+            return match;
+        }
+    }
+    return null;
+}
+
+speechSynthesis.addEventListener('voiceschanged', () => {
+    cachedVoice = null;
+    getBestVoice();
+});
+
 function speak(text, rate = 0.8) {
-    // Cancel any ongoing speech
     speechSynthesis.cancel();
+    isSpeaking = true;
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = rate;
-    utterance.pitch = 1.1;
+    utterance.pitch = 1.05;
     utterance.volume = 1;
 
-    // Try to use a friendly voice
-    const voices = speechSynthesis.getVoices();
-    const preferredVoice = voices.find(voice =>
-        voice.name.includes('Samantha') ||
-        voice.name.includes('Google US English') ||
-        voice.name.includes('Microsoft Zira') ||
-        voice.lang.startsWith('en')
-    );
-    if (preferredVoice) {
-        utterance.voice = preferredVoice;
-    }
+    const voice = getBestVoice();
+    if (voice) utterance.voice = voice;
+
+    utterance.onend = () => { isSpeaking = false; };
+    utterance.onerror = () => { isSpeaking = false; };
 
     speechSynthesis.speak(utterance);
 }
 
-// Speak the current word
 function speakCurrentWord() {
-    const word = shuffledWords[currentWordIndex];
-    speak(word, 0.7);
+    speak(shuffledWords[currentWordIndex], 0.7);
 }
 
-// Track last spoken length for next-letter hints
+// Speak the definition of the current word
+function speakDefinition() {
+    const word = shuffledWords[currentWordIndex].toLowerCase();
+    const def = DEFINITIONS[word];
+    if (def) {
+        speak(word + ' means: ' + def, 0.85);
+    } else {
+        speak("I don't have a definition for " + word, 0.85);
+    }
+}
+
+// Next-letter hint
 let lastSpokenLength = 0;
 
-// Show new word
+function speakNextLetterHint() {
+    const typed = wordInput.value.toLowerCase();
+    const target = shuffledWords[currentWordIndex].toLowerCase();
+
+    if (target.startsWith(typed) && typed.length < target.length) {
+        const nextLetter = target[typed.length].toUpperCase();
+        speak('Next letter is ' + nextLetter, 1.0);
+    } else if (typed.length === 0) {
+        const firstLetter = target[0].toUpperCase();
+        speak('The first letter is ' + firstLetter, 1.0);
+    }
+}
+
+// =====================================================================
+// Round + word flow
+// =====================================================================
+
+// Advance the word index, reshuffling when the list is exhausted.
+function advanceWord() {
+    currentWordIndex++;
+    if (currentWordIndex >= shuffledWords.length) {
+        shuffledWords = shuffleArray(WORDS);
+        currentWordIndex = 0;
+    }
+}
+
+function skipWord() {
+    if (isLocked) return;
+    advanceWord();
+    showWord();
+}
+
+function updateProgressBar() {
+    if (!progressBarEl) return;
+    const segments = progressBarEl.children;
+    for (let i = 0; i < segments.length; i++) {
+        segments[i].classList.toggle('filled', i < roundProgress);
+    }
+}
+
+// Show the current word and reset per-word UI.
 function showWord() {
     const word = shuffledWords[currentWordIndex];
     targetWordEl.textContent = word;
     targetWordEl.style.animation = 'none';
-    // Trigger reflow to restart animation
-    targetWordEl.offsetHeight;
+    targetWordEl.offsetHeight; // reflow to restart animation
     targetWordEl.style.animation = 'popIn 0.5s ease-out';
 
-    // Clear input and message
     wordInput.value = '';
     messageEl.textContent = '';
     messageEl.className = '';
-
-    // Reset the letter hint tracker
     lastSpokenLength = 0;
 
-    // Focus input
     wordInput.focus();
-
-    // Speak the word after a short delay
     setTimeout(speakCurrentWord, 300);
 }
 
-// Check the answer
+// Show the earned-sticker "ta-da" overlay, then continue to the next round.
+function revealSticker(sticker) {
+    stickerRevealFaceEl.textContent = sticker;
+    stickerRevealEl.classList.add('show');
+
+    setTimeout(() => {
+        stickerRevealEl.classList.remove('show');
+        roundProgress = 0;
+        updateProgressBar();
+        advanceWord();
+        showWord();
+        isLocked = false;
+    }, 2800);
+}
+
+// Handle a correctly spelled word: advance the round, maybe finish it.
+function handleCorrect() {
+    state.totalWords++;
+    roundProgress++;
+    updateProgressBar();
+    launchConfetti();
+
+    if (roundProgress >= ROUND_SIZE) {
+        // Round complete — award a sticker.
+        const sticker = randomSticker();
+        addSticker(state, sticker);
+        state.totalRounds++;
+        saveState(state);
+
+        messageEl.textContent = 'Round complete! 🎉';
+        messageEl.className = 'success';
+        speak('Wonderful! You earned a sticker!', 0.95);
+        revealSticker(sticker);
+    } else {
+        // Mid-round — quick celebration, then next word.
+        saveState(state);
+        messageEl.textContent = 'Great job! ⭐';
+        messageEl.className = 'success';
+        speak('Yay! Great job!', 1);
+
+        setTimeout(() => {
+            advanceWord();
+            showWord();
+            isLocked = false;
+        }, 2000);
+    }
+}
+
+// Check the typed answer.
 function checkAnswer() {
+    if (isLocked) return; // ignore input during celebrations/transitions
+
     const userAnswer = wordInput.value.trim().toLowerCase();
+    if (userAnswer === '') return; // ignore empty submits (no false "Try again")
+
     const correctAnswer = shuffledWords[currentWordIndex].toLowerCase();
 
     if (userAnswer === correctAnswer) {
-        // Correct!
-        messageEl.textContent = 'Great job! ⭐';
-        messageEl.className = 'success';
-
-        // Celebration
-        speak('Yay! Great job!', 1);
-        launchConfetti();
-
-        // Move to next word after celebration
-        setTimeout(() => {
-            currentWordIndex++;
-            if (currentWordIndex >= shuffledWords.length) {
-                // All words completed - reshuffle and start over
-                shuffledWords = shuffleArray(words);
-                currentWordIndex = 0;
-                messageEl.textContent = 'Amazing! All done! Let\'s play again!';
-                speak('Amazing! You finished all the words! Let\'s play again!', 0.9);
-                setTimeout(showWord, 3000);
-            } else {
-                showWord();
-            }
-        }, 2500);
+        isLocked = true;
+        handleCorrect();
     } else {
-        // Wrong - gentle encouragement
         messageEl.textContent = 'Try again! You can do it!';
         messageEl.className = 'error';
-
-        // Clear input for retry
         wordInput.value = '';
         wordInput.focus();
-
-        // Replay the word
         setTimeout(() => {
             speak('Try again. The word is: ' + correctAnswer, 0.8);
         }, 500);
     }
 }
 
-// Confetti system
+// =====================================================================
+// Sticker board
+// =====================================================================
+function openBoard() {
+    renderBoard(state, boardGridEl);
+    if (boardProgressEl) {
+        boardProgressEl.textContent =
+            earnedCount(state) + ' of ' + STICKERS.length + ' stickers collected';
+    }
+    boardOverlay.classList.add('open');
+}
+
+function closeBoard() {
+    boardOverlay.classList.remove('open');
+    wordInput.focus();
+}
+
+// =====================================================================
+// Confetti
+// =====================================================================
 const confettiParticles = [];
-// Pink, purple, and rainbow colors!
-const confettiColors = ['#ff69b4', '#ff1493', '#da70d6', '#ba55d3', '#9370db', '#ff6b9d', '#ffd700', '#00ff00', '#00bfff', '#ff4500'];
+const confettiColors = ['#ff69b4', '#ff1493', '#da70d6', '#ba55d3', '#9370db', '#ff6b9d', '#ffd700', '#00bfff', '#7ee8a2', '#ffb86b'];
 
 class ConfettiParticle {
     constructor() {
@@ -167,12 +291,8 @@ class ConfettiParticle {
         this.y += this.speedY;
         this.x += this.speedX;
         this.rotation += this.rotationSpeed;
-        this.speedY += 0.1; // gravity
-
-        // Fade out near bottom
-        if (this.y > canvas.height - 100) {
-            this.opacity -= 0.02;
-        }
+        this.speedY += 0.1;
+        if (this.y > canvas.height - 100) this.opacity -= 0.02;
     }
 
     draw() {
@@ -181,7 +301,6 @@ class ConfettiParticle {
         ctx.rotate(this.rotation * Math.PI / 180);
         ctx.globalAlpha = this.opacity;
         ctx.fillStyle = this.color;
-
         if (this.shape === 'rect') {
             ctx.fillRect(-this.size / 2, -this.size / 4, this.size, this.size / 2);
         } else {
@@ -189,7 +308,6 @@ class ConfettiParticle {
             ctx.arc(0, 0, this.size / 2, 0, Math.PI * 2);
             ctx.fill();
         }
-
         ctx.restore();
     }
 }
@@ -197,36 +315,23 @@ class ConfettiParticle {
 let confettiAnimationId = null;
 
 function launchConfetti() {
-    // Clear any existing confetti
     confettiParticles.length = 0;
-
-    // Create burst of confetti
     for (let i = 0; i < 100; i++) {
-        setTimeout(() => {
-            confettiParticles.push(new ConfettiParticle());
-        }, i * 20);
+        setTimeout(() => confettiParticles.push(new ConfettiParticle()), i * 20);
     }
-
-    // Start animation if not already running
-    if (!confettiAnimationId) {
-        animateConfetti();
-    }
+    if (!confettiAnimationId) animateConfetti();
 }
 
 function animateConfetti() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-
     for (let i = confettiParticles.length - 1; i >= 0; i--) {
         const particle = confettiParticles[i];
         particle.update();
         particle.draw();
-
-        // Remove particles that are off screen or faded
         if (particle.y > canvas.height || particle.opacity <= 0) {
             confettiParticles.splice(i, 1);
         }
     }
-
     if (confettiParticles.length > 0) {
         confettiAnimationId = requestAnimationFrame(animateConfetti);
     } else {
@@ -234,63 +339,117 @@ function animateConfetti() {
     }
 }
 
+// =====================================================================
 // Event listeners
+// =====================================================================
 wordInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') {
-        checkAnswer();
-    }
+    if (e.key === 'Enter') checkAnswer();
 });
 
 speakBtn.addEventListener('click', speakCurrentWord);
 
-// GO button - same as pressing Enter
-const goBtn = document.getElementById('go-btn');
 goBtn.addEventListener('click', () => {
     checkAnswer();
-    wordInput.focus(); // Keep focus on input after clicking
+    wordInput.focus();
 });
+
+boardBtn.addEventListener('click', openBoard);
+boardCloseBtn.addEventListener('click', closeBoard);
 
 // Speak the next letter after each correct keystroke
 wordInput.addEventListener('input', () => {
     const typed = wordInput.value.toLowerCase();
-    const target = shuffledWords[currentWordIndex].toLowerCase();
-
-    // Only proceed if they've typed something new (not backspace to shorter)
     if (typed.length <= lastSpokenLength) {
         lastSpokenLength = typed.length;
         return;
     }
     lastSpokenLength = typed.length;
 
-    // Check if what they've typed matches the start of the word
-    if (target.startsWith(typed)) {
-        // They're on track! Tell them the next letter
-        if (typed.length < target.length) {
-            const nextLetter = target[typed.length].toUpperCase();
-            speak('Next letter is ' + nextLetter, 1.0);
-        }
-        // If typed.length === target.length, word is complete - don't say anything
+    const target = shuffledWords[currentWordIndex].toLowerCase();
+    if (target.startsWith(typed) && typed.length < target.length) {
+        speakNextLetterHint();
     }
-    // If they typed wrong, stay silent - they'll find out when they click GO
 });
 
-// Initialize the game when voices are loaded
+// Keep input focused — but not while the board is open or when clicking controls.
+document.addEventListener('click', (e) => {
+    if (boardOverlay.classList.contains('open')) return;
+    if (e.target.closest('button')) return;
+    wordInput.focus();
+});
+
+// =====================================================================
+// Init (guarded against the double-init race)
+// =====================================================================
 function initGame() {
-    shuffledWords = shuffleArray(words);
+    if (gameStarted) return;
+    gameStarted = true;
+
+    state = loadState();
+    shuffledWords = shuffleArray(WORDS);
     currentWordIndex = 0;
+    roundProgress = 0;
+    updateProgressBar();
     showWord();
 }
 
-// Wait for voices to be loaded (some browsers load them async)
 if (speechSynthesis.getVoices().length > 0) {
     initGame();
 } else {
     speechSynthesis.addEventListener('voiceschanged', initGame, { once: true });
-    // Fallback if voiceschanged never fires
-    setTimeout(initGame, 1000);
+    setTimeout(initGame, 1000); // fallback if voiceschanged never fires
 }
 
-// Keep input focused
-document.addEventListener('click', () => {
-    wordInput.focus();
-});
+// =====================================================================
+// Voice command recognition
+// =====================================================================
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (SpeechRecognition) {
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+
+    const micIndicator = document.getElementById('mic-indicator');
+
+    recognition.onstart = () => {
+        if (micIndicator) micIndicator.classList.add('listening');
+    };
+
+    recognition.onend = () => {
+        if (micIndicator) micIndicator.classList.remove('listening');
+        setTimeout(() => {
+            try { recognition.start(); } catch (e) { /* already running */ }
+        }, 300);
+    };
+
+    recognition.onerror = (event) => {
+        if (event.error !== 'no-speech' && event.error !== 'aborted') {
+            console.log('Speech recognition error:', event.error);
+        }
+    };
+
+    recognition.onresult = (event) => {
+        const last = event.results[event.results.length - 1];
+        if (!last.isFinal) return;
+        if (isSpeaking) return; // ignore anything heard while the game is talking
+        handleVoiceCommand(last[0].transcript.trim().toLowerCase());
+    };
+
+    function handleVoiceCommand(transcript) {
+        if (transcript.includes('next letter') || transcript.includes('what letter')) {
+            speakNextLetterHint();
+        } else if (transcript.includes('what is') || transcript.includes('what does') || transcript.includes("what's it mean") || transcript.includes('meaning') || transcript.includes('define') || transcript.includes('definition')) {
+            speakDefinition();
+        } else if (transcript.includes('next word') || transcript.includes('skip')) {
+            skipWord();
+        } else if (transcript.includes('word') || transcript.includes('say it') || transcript.includes('hear') || transcript.includes('again') || transcript.includes('repeat')) {
+            speakCurrentWord();
+        } else if (transcript.includes('go') || transcript.includes('check') || transcript.includes('done') || transcript.includes('submit')) {
+            checkAnswer();
+        }
+    }
+
+    try { recognition.start(); } catch (e) { /* ignore */ }
+}
