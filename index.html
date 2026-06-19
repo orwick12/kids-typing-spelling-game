@@ -3,63 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Spelling Fun!</title>
+    <title>Pick a Game!</title>
     <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="home">
     <button id="board-btn" aria-label="See my stickers">🏆</button>
 
-    <div id="game-container">
-        <h1 id="title">Spelling Fun!</h1>
+    <div id="home-container">
+        <h1 id="home-title">Pick a Game!</h1>
 
-        <!-- Round progress: fills one segment per correct word -->
-        <div id="progress-bar" aria-hidden="true">
-            <span class="segment"></span>
-            <span class="segment"></span>
-            <span class="segment"></span>
-            <span class="segment"></span>
-            <span class="segment"></span>
-        </div>
-
-        <div id="word-display">
-            <span id="target-word">cat</span>
-        </div>
-
-        <button id="speak-btn" aria-label="Hear the word again">
-            🔊 Hear Again
-        </button>
-
-        <div id="input-container">
-            <input
-                type="text"
-                id="word-input"
-                autocomplete="off"
-                autocapitalize="off"
-                spellcheck="false"
-                placeholder="Type here..."
-            >
-        </div>
-
-        <p id="hint">Press Enter when done!</p>
-
-        <button id="go-btn">GO!</button>
-
-        <div id="message"></div>
-
-        <div id="mic-indicator" title="Voice commands active">
-            🎤 Listening
+        <div id="game-tiles">
+            <a class="game-tile" href="spelling.html" data-say="Spelling">
+                <span class="tile-emoji">🔤</span>
+                <span class="tile-label">Spelling</span>
+            </a>
+            <a class="game-tile" href="balloon.html" data-say="Balloon Pop">
+                <span class="tile-emoji">🎈</span>
+                <span class="tile-label">Balloon Pop</span>
+            </a>
         </div>
     </div>
 
-    <!-- Sticker "ta-da" reveal shown when a round is completed -->
-    <div id="sticker-reveal" aria-hidden="true">
-        <div id="sticker-reveal-card">
-            <p class="sticker-reveal-label">You earned a sticker!</p>
-            <span id="sticker-reveal-face">⭐</span>
-        </div>
-    </div>
-
-    <!-- Sticker collection board -->
+    <!-- Shared sticker collection board -->
     <div id="board-overlay" aria-hidden="true">
         <div id="board-card">
             <h2>My Stickers</h2>
@@ -69,12 +34,31 @@
         </div>
     </div>
 
-    <canvas id="confetti-canvas"></canvas>
-
-    <!-- Load order matters: data + helpers before the game loop -->
-    <script src="words.js"></script>
+    <!-- Load order: data/helpers before the page script -->
     <script src="storage.js"></script>
     <script src="stickers.js"></script>
-    <script src="game.js"></script>
+    <script src="tts.js"></script>
+    <script src="board.js"></script>
+    <script>
+        // Home page: speak tile names (she can't read yet) + wire the board.
+        const homeState = loadState();
+        setupBoard(() => homeState);
+
+        // Greet on load once a voice is ready.
+        function greet() { speak('Pick a game!', 0.95); }
+        if (speechSynthesis.getVoices().length > 0) {
+            greet();
+        } else {
+            speechSynthesis.addEventListener('voiceschanged', greet, { once: true });
+        }
+
+        // Speak each tile's name on hover/focus/tap before navigating.
+        document.querySelectorAll('.game-tile').forEach(tile => {
+            const say = () => speak(tile.dataset.say, 1.0);
+            tile.addEventListener('mouseenter', say);
+            tile.addEventListener('focus', say);
+            tile.addEventListener('touchstart', say, { passive: true });
+        });
+    </script>
 </body>
 </html>

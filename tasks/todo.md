@@ -1,78 +1,97 @@
-# v2 Polish — Implementation Plan
+# Game Hub + Balloon Pop — Implementation Plan
 
-Spec: `docs/superpowers/specs/2026-06-17-v2-polish-design.md`
-Order: bugs → structure split → engagement → visual. Each phase verifiable on its own.
+Spec: `docs/superpowers/specs/2026-06-19-game-hub-and-balloon-pop-design.md`
+Order: extract shared engine (no behavior change) → home page → Balloon Pop → tests/wrap-up.
+Each phase is independently verifiable. Flat file layout, plain `<script>` tags, `file://`-safe.
+
+> Previous effort (v2 Polish) is complete — see git history and `STATUS.md`.
 
 ---
 
-## Phase 1 — Bug fixes (stability)
-- [x] Add `gameStarted` guard so `initGame` runs exactly once (kills double-init race)
-- [x] Add `isLocked` flag; ignore Enter / GO / voice "go" while celebrating or transitioning
-- [x] Ignore empty/whitespace submits (no false "Try again!")
-- [x] De-duplicate the word list (`cat`, `dog` appear twice)
-- [x] Bug-hunt pass: trace keyboard + GO + voice paths against lock/round state
-- [x] Verify: covered by `tests/game-flow.test.js` (lock + no-double-advance + empty submit)
+## Phase 0 — Safety net first
+- [x] Run existing tests to capture a green baseline (`node tests/logic.test.js`, `node tests/game-flow.test.js`)
+- [ ] Confirm spelling game opens and plays in Chrome before any changes _(human)_
 
-## Phase 2 — Code-structure split (no behavior change)
-- [x] Create `words.js` (word list + definitions, data only)
-- [x] Create `storage.js` (localStorage load/save helpers)
-- [x] Create `stickers.js` (sticker set, random pick, board rendering)
-- [x] Slim `game.js` to game loop / input / TTS / confetti / voice
-- [x] Wire plain non-module `<script>` tags in load order in `index.html`
-- [x] Verify: syntax checks pass on all 4 files; logic + flow tests green
+## Phase 1 — Extract shared engine (NO behavior change)
+- [x] Create `tts.js`: move `getBestVoice` / `speak` / `voiceschanged` handling out of `game.js`
+- [x] Create `confetti.js`: move `ConfettiParticle` + `launchConfetti`/`animateConfetti`; add a burst-at-(x,y) launch while keeping the full-screen celebration launch
+- [x] Rename `game.js` → `spelling.js`; have it call the shared `tts.js`/`confetti.js` (delete its in-file copies)
+- [x] Rename `index.html` → `spelling.html`; update `<script>` load order: `words, storage, stickers, tts, confetti, board, spelling`
+- [x] Verify: `node --check` on all JS; re-run both test suites — must stay green (regression guard)
+- [ ] Verify: spelling game in Chrome plays **identically** (TTS, confetti, rounds, board) _(human)_
 
-## Phase 3 — Engagement (rounds + stickers + persistence)
-- [x] Round model: 5 words per round; track position in round
-- [x] Progress bar UI (5 segments) + styles; fills on each correct word
-- [x] Round-complete flow: confetti + random sticker reveal ("ta-da!") + happy voice line
-- [x] Sticker set (16 emoji) in `stickers.js`; random pick on round complete
-- [x] 🏆 board button + overlay: earned in color, unearned locked, duplicate count badges
-- [x] `storage.js`: persist stickers earned (+counts), total words, total rounds
-- [x] Verify: `tests/game-flow.test.js` completes a round, awards 1 sticker, persists
+## Phase 2 — Shared storage + board + sound helpers
+- [x] `storage.js`: extend `defaultState()` with `totalPops: 0` and `speed: "slow"` (loadState already merges onto defaults → old saves load clean)
+- [x] Create `board.js`: helper to wire the 🏆 board overlay (button + open/close + render) on any page, reusing `stickers.js`
+- [x] Refactor `spelling.js` to use `board.js` for its board wiring (de-dup, proves the helper)
+- [x] Create `sounds.js`: synthesized WebAudio "pop" (descending blip), AudioContext created lazily on first interaction (autoplay-safe), no asset files
+- [x] Verify: `node --check`; storage migration test (old-shape save loads with new defaults). Board-in-Chrome part: _(human)_
 
-## Phase 4 — Visual redesign (refined soft pastel)
-- [x] Remove: animated rainbow bg, rainbow border, rainbow title, GO pulse, Comic Sans
-- [x] Background: static soft two-tone pastel (lavender→pink)
-- [x] Offline-safe rounded font stack (Nunito/Quicksand/Baloo → Trebuchet/Segoe → system-ui)
-- [x] Card: white, single soft shadow, rounded, white space; one accent color
-- [x] Buttons: chunky rounded flat + subtle shadow + gentle press
-- [x] Motion discipline: animate only word pop-in, success bounce, confetti, sticker reveal
-- [x] Style progress bar + sticker board to match the system
+## Phase 3 — Home page (`index.html`)
+- [x] New `index.html`: title + two large tiles (🔤 Spelling → `spelling.html`, 🎈 Balloon Pop → `balloon.html`)
+- [x] Tiles speak their name on hover/focus/tap (via `tts.js`); title spoken on load
+- [x] 🏆 board button in corner (via `board.js`) — shared collection viewable from menu
+- [x] Inline `<script>` for tile voice + navigation; load `storage, stickers, tts, board`
+- [x] Styles: tiles in `style.css`, matching soft-pastel theme, responsive (side-by-side → stacked)
+- [ ] Verify: home page opens in Chrome, both tiles navigate, board opens, voice works _(human)_
 
-## Wrap-up
-- [x] Automated tests: `tests/logic.test.js` (12) + `tests/game-flow.test.js` (22)
-- [x] Update `STATUS.md`
-- [x] Add ADR-0003 for rounds/stickers/persistence
-- [x] **Human visual check in Chrome** — approved by user (looks good)
+## Phase 4 — Balloon Pop logic (pure, testable)
+- [x] New `balloon-logic.js` (pure, Node-testable via `module.exports` hook): spawn-letter selection (no duplicate letters on screen), pop resolution by key, round/score state (10 pops), speed-level → base-speed mapping
+- [x] Off-screen removal: balloon past top edge removed, no penalty, not counted as a pop
+- [x] No-match keypress = harmless no-op (no state change)
+- [x] Speed jitter helper: base × (1 ± 0.15)
+
+## Phase 5 — Balloon Pop game (`balloon.html` + `balloon.js`)
+- [x] `balloon.html`: full-screen `<canvas>`, 🐢/🐇/🚀 speed buttons, progress indicator (scaled to 10), 🏠 Home + 🏆 corner buttons; load `storage, stickers, tts, confetti, sounds, board, balloon-logic, balloon`
+- [x] `balloon.js` render/loop: draw balloons (shape + string + uppercase letter) on canvas, rAF drift upward + slight sway, spawn to keep ~4–6 on screen
+- [x] Keydown → pop matching balloon: confetti puff at its (x,y) + pop sound + short interruptible spoken letter ("B!")
+- [x] Tap/click a balloon → pop (tablet support)
+- [x] Speed picker: default Slow, persists to `storage.speed`, applies to newly spawned balloons (on-screen ones finish their drift)
+- [x] Round complete at 10 pops: big confetti + "You earned a sticker!" + shared `randomSticker`/`addSticker` + update `totalPops`/`totalRounds` + save; auto-start next round (no clock)
+- [x] 🏠 → `index.html`; 🏆 board via `board.js`
+- [ ] Verify in Chrome: popping, no-failure on miss/float-away, speed levels feel right, sticker awards, no TTS lag on rapid popping _(human)_
+
+## Phase 6 — Tests + wrap-up
+- [x] New `tests/balloon-logic.test.js`: round at exactly 10 pops awards 1 sticker; key pops matching balloon; no-match = no-op; no duplicate letters on screen; speed→base-speed map; jitter within ±15%; off-screen removal no penalty
+- [x] Storage test: old-shape save migrates (gets `totalPops`/`speed` defaults), stickers stay shared
+- [x] Re-run ALL suites green (logic, game-flow, balloon-logic)
+- [x] Update `STATUS.md` (new milestone: hub + Balloon Pop)
+- [x] Consider ADR for the multi-page hub structure (optional, if it's a real architectural decision)
+- [ ] **Human check in Chrome** across all three pages with your daughter _(human)_
 
 ---
 
 ## Review
 
 **What changed**
-- Split the 800-line monolith into `words.js` (data), `storage.js` (persistence),
-  `stickers.js` (sticker set + board), and a slimmer `game.js` (loop/input/TTS/confetti/voice).
-  Loaded as plain `<script>` tags so it still runs by double-clicking `index.html`.
-- **Bugs fixed:** double-init race (`gameStarted` guard), input-during-celebration
-  (`isLocked` flag blocks Enter/GO/voice), empty-submit no-op, and de-duplicated word list.
-- **Engagement:** 5-word rounds with a 5-segment progress bar; finishing a round awards a
-  random emoji sticker with a "ta-da" reveal; a 🏆 board shows the growing collection
-  (earned in color, unearned locked, ×count badges). All saved to localStorage.
-- **Look:** removed all the rainbow/animated/Comic-Sans noise; replaced with a calm
-  refined-pastel system (static lavender→pink bg, white card, one orchid accent,
-  rounded offline-safe fonts, motion only on rewards).
+- **Multi-page hub.** `index.html` is now a home page with two voice-speaking tiles
+  (🔤 Spelling / 🎈 Balloon Pop). The spelling game moved to `spelling.html` + `spelling.js`
+  (renamed from `index.html` / `game.js` via `git mv` to keep history). Each game has a 🏠 button.
+- **Shared engine extracted (no behavior change):** `tts.js` (speak/voice), `confetti.js`
+  (full-screen celebration + new point-burst `launchBurst`), `board.js` (sticker-board overlay,
+  now used by both spelling and the home page), `sounds.js` (synthesized WebAudio "pop" — no
+  asset files). `spelling.js` calls these instead of its own copies.
+- **Balloon Pop** (`balloon.html` + `balloon.js`, pure logic in `balloon-logic.js`): balloons
+  drift up with uppercase letters; matching key or tap pops them (pop sound + spoken letter +
+  confetti puff). No clock, no failure — missed balloons float away. Round = 10 pops → one
+  shared sticker. Speed picker 🐢/🐇/🚀 defaults to Slow and persists; speeds carry a ±15% jitter.
+- **Storage** gained `totalPops` + `speed`; `loadState` already merges onto defaults so existing
+  v2 saves migrate with no data loss (covered by a test).
 
 **How it was verified**
-- `node --check` on all four JS files — clean.
-- `node tests/logic.test.js` — 12/12 (dedup, storage round-trip + corrupt-data fallback,
-  sticker pick, board render).
-- `node tests/game-flow.test.js` — 22/22 (init guard, empty-submit, per-word lock +
-  no double-advance, round completes, 1 sticker awarded, totals + persistence).
+- `node --check` on all 10 JS files — clean.
+- All four suites green: `logic` (13), `game-flow` (22), `balloon-logic` (12), `balloon-flow` (19)
+  = **66 checks**. The two `*-flow` tests load the real page scripts in a stubbed-browser vm
+  sandbox and drive a full round, proving `spelling.js`/`balloon.js` wire up and complete a
+  round without throwing.
+- Engine extraction is regression-guarded: the pre-existing spelling tests stayed green after
+  the refactor.
 
-**Not automatable here**
-- The actual visual appearance and the sticker-reveal/board animations need a human
-  glance in Chrome. Everything functional is covered by tests.
+**Not automatable here (human check pending)**
+- Visual appearance + feel in Chrome across all three pages: tile navigation/voice, balloon
+  rendering/sway, pop feel, no TTS lag on rapid popping, speed levels, sticker reveal.
 
 **Possible follow-ups (not in scope)**
-- Per-kid profiles if the device is ever shared.
-- A "you've collected them all!" celebration when the board is full.
+- A turtle-only "easiest" mode below Slow if Slow is still too fast.
+- "You collected them all!" celebration when the shared board is full.
+- An ADR documenting the multi-page hub structure.

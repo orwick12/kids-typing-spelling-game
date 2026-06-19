@@ -28,3 +28,36 @@ The highest-leverage work was thinking, not typing: the round structure and the
 file:// constraint were both "cheap to decide, expensive to retrofit." And even a
 tiny no-framework project benefits from real tests — you just have to mock the
 environment instead of reaching for a test runner.
+
+## 2026-06-19 — Game Hub + Balloon Pop (second game)
+
+**What I set out to do:** add a home page so my daughter can pick between games, and
+build a second game — "Balloon Pop," a no-failure, fast-letter-finding arcade mode —
+reusing the existing engine.
+
+**What worked well**
+- *Refactor first, behind a safety net.* Before adding anything new, I extracted the
+  shared bits (TTS, confetti) out of the one big `game.js` into `tts.js`/`confetti.js`,
+  with the rule "the spelling game must play identically." The pre-existing tests were
+  the guardrail: they stayed green through the rename and extraction, so I knew I hadn't
+  broken the working game before building the new one. Separating "pure refactor" from
+  "new feature" kept each step verifiable.
+- *Multi-page beat single-page-app.* The old code was all global scope and auto-ran on
+  load. Rather than rewrite it into init/teardown for a view-switcher (risky), each game
+  got its own HTML page. Total isolation, the working game barely changed, and "Home" is
+  just a link. The boring choice was the right one.
+- *Design a knob, not a guess.* The "won't she get overwhelmed?" worry became a concrete
+  feature: a 🐢/🐇/🚀 speed picker defaulting to Slow, persisted. Speed is one multiplier,
+  so it was cheap to build — and it puts the overwhelm control in the parent's hands
+  instead of hoping a fixed speed happens to fit.
+- *No new asset files, ever.* The "pop" sound is synthesized in WebAudio; rewards are
+  emoji. Kept the whole thing double-click-to-run with zero dependencies.
+- *Same no-browser test trick, twice.* Reused the `vm`-sandbox pattern for a new
+  `balloon-flow` test that loads the real page scripts (stubbing canvas + WebAudio +
+  rAF) and drives a full 10-pop round — proving `balloon.js` actually wires up and
+  completes, not just that it parses. 66 automated checks total before Chrome.
+
+**Takeaway**
+When adding to working code, the first move isn't the new feature — it's making the
+old code safe to build on, with the existing tests proving you didn't break it. And the
+cheapest fix for "what if it's too hard for her" was turning the fear into a setting.

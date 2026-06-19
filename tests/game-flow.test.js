@@ -1,4 +1,4 @@
-// Integration test for game.js: drives a full round through stubbed browser
+// Integration test for spelling.js: drives a full round through stubbed browser
 // APIs (DOM, Web Speech, canvas) inside a vm sandbox. Verifies the bug-fix
 // guards (init guard, celebration lock, empty-submit) and the round/sticker/
 // persistence engine end to end.
@@ -10,7 +10,7 @@ const vm = require('vm');
 const assert = require('assert');
 
 const dir = path.join(__dirname, '..');
-const sources = ['words.js', 'storage.js', 'stickers.js', 'game.js']
+const sources = ['words.js', 'storage.js', 'stickers.js', 'tts.js', 'confetti.js', 'board.js', 'spelling.js']
     .map(f => fs.readFileSync(path.join(dir, f), 'utf8'))
     .join('\n;\n');
 

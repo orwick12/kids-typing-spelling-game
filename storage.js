@@ -5,9 +5,11 @@ const STORAGE_KEY = 'spellingFun.v2';
 
 function defaultState() {
     return {
-        stickers: {},     // sticker emoji -> count earned
-        totalWords: 0,    // lifetime correctly-spelled words
-        totalRounds: 0    // lifetime completed rounds
+        stickers: {},     // sticker emoji -> count earned (shared across games)
+        totalWords: 0,    // lifetime correctly-spelled words (Spelling)
+        totalRounds: 0,   // lifetime completed rounds (both games)
+        totalPops: 0,     // lifetime balloons popped (Balloon Pop)
+        speed: 'slow'     // Balloon Pop speed level: 'slow' | 'medium' | 'fast'
     };
 }
 

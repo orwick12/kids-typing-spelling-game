@@ -1,7 +1,7 @@
 # Status — Kids Typing + Spelling Game
 
 ## Current milestone
-v2 Polish (built, pending human visual check)
+Game Hub + Balloon Pop (built, tests green, pending human visual check)
 
 ## What's done
 - Repo + GitHub Project board created
@@ -21,9 +21,23 @@ v2 Polish (built, pending human visual check)
   - localStorage persistence (stickers + lifetime word/round counts)
   - Visual redesign: refined soft-pastel theme (removed the rainbow/Comic-Sans noise)
   - Automated tests: tests/logic.test.js (12) + tests/game-flow.test.js (22), all green
+- **Game Hub + Balloon Pop (2026-06-19):**
+  - Turned the single game into a multi-page hub. New `index.html` is a home page
+    with two voice-speaking tiles (🔤 Spelling / 🎈 Balloon Pop); each game has a 🏠 button.
+  - The spelling game moved to `spelling.html` / `spelling.js` (was index.html / game.js).
+  - Extracted a shared engine (no behavior change): `tts.js` (speak/voice),
+    `confetti.js` (celebration + point-bursts), `board.js` (sticker board), `sounds.js`
+    (synthesized WebAudio pop — no asset files).
+  - **Balloon Pop**: balloons drift up with letters; press the matching key (or tap) to
+    pop — pop sound + spoken letter + confetti puff. No clock, no failure; missed balloons
+    float away. Round = 10 pops → shared sticker. Speed picker 🐢/🐇/🚀 defaults to Slow,
+    persisted. Pure logic in `balloon-logic.js`.
+  - Storage extended with `totalPops` + `speed`; old saves migrate cleanly.
+  - Automated tests: logic.test.js (13) + game-flow.test.js (22) + balloon-logic.test.js (12)
+    + balloon-flow.test.js (19) = 66 checks, all green.
 
 ## In progress
-- Human visual check in Chrome, then user testing with daughter
+- Human visual check in Chrome (all three pages), then user testing with daughter
 
 ## Risks / unknowns
 - Device target (desktop keyboard vs tablet)

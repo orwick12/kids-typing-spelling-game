@@ -1,6 +1,7 @@
 // Logic tests for the pure modules (words, storage, stickers).
 // Run with: node tests/logic.test.js
-// game.js is DOM/Web-Speech bound and is syntax-checked separately.
+// spelling.js / balloon.js are DOM/Web-Speech bound and covered by the
+// game-flow / balloon-flow integration tests instead.
 
 const assert = require('assert');
 const path = require('path');
@@ -53,7 +54,21 @@ check('every word is non-empty', () => {
 console.log('storage.js');
 check('default state shape', () => {
     const s = storage.defaultState();
-    assert.deepStrictEqual(s, { stickers: {}, totalWords: 0, totalRounds: 0 });
+    assert.deepStrictEqual(s, {
+        stickers: {}, totalWords: 0, totalRounds: 0, totalPops: 0, speed: 'slow'
+    });
+});
+check('old saves migrate to new defaults', () => {
+    // A v2-shape save (no totalPops/speed) must load with sensible defaults
+    // and keep its shared stickers — no data loss for existing players.
+    store[storage.STORAGE_KEY] = JSON.stringify({
+        stickers: { '⭐': 3 }, totalWords: 12, totalRounds: 2
+    });
+    const loaded = storage.loadState();
+    assert.strictEqual(loaded.totalPops, 0);
+    assert.strictEqual(loaded.speed, 'slow');
+    assert.strictEqual(loaded.stickers['⭐'], 3);
+    assert.strictEqual(loaded.totalWords, 12);
 });
 check('load returns default when empty', () => {
     delete store[storage.STORAGE_KEY];

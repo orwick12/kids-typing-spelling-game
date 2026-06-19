@@ -1,4 +1,5 @@
-// Game loop: rounds, input handling, TTS, confetti, voice commands.
+// Spelling game loop: rounds, input handling, voice commands.
+// Shared engine: tts.js (speak), confetti.js (celebration), board.js (sticker board).
 // Data lives in words.js; persistence in storage.js; stickers in stickers.js.
 // Loaded as plain <script> tags (no modules) so it runs over file://.
 
@@ -22,21 +23,6 @@ const goBtn = document.getElementById('go-btn');
 const progressBarEl = document.getElementById('progress-bar');
 const stickerRevealEl = document.getElementById('sticker-reveal');
 const stickerRevealFaceEl = document.getElementById('sticker-reveal-face');
-const boardBtn = document.getElementById('board-btn');
-const boardOverlay = document.getElementById('board-overlay');
-const boardGridEl = document.getElementById('sticker-board');
-const boardCloseBtn = document.getElementById('board-close');
-const boardProgressEl = document.getElementById('board-progress');
-const canvas = document.getElementById('confetti-canvas');
-const ctx = canvas.getContext('2d');
-
-// --- Canvas sizing ---
-function resizeCanvas() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-}
-resizeCanvas();
-window.addEventListener('resize', resizeCanvas);
 
 // --- Utilities ---
 function shuffleArray(array) {
@@ -49,61 +35,8 @@ function shuffleArray(array) {
 }
 
 // =====================================================================
-// Text-to-speech
+// Text-to-speech (speak / isSpeaking live in tts.js)
 // =====================================================================
-let isSpeaking = false;
-let cachedVoice = null;
-
-function getBestVoice() {
-    if (cachedVoice) return cachedVoice;
-
-    const voices = speechSynthesis.getVoices();
-    if (voices.length === 0) return null;
-
-    const priorities = [
-        v => v.name.includes('Natural') && v.lang.startsWith('en'),
-        v => v.name.includes('Aria') && v.lang.startsWith('en'),
-        v => v.name.includes('Jenny') && v.lang.startsWith('en'),
-        v => v.name.includes('Ana') && v.lang.startsWith('en'),
-        v => v.name.includes('Samantha'),
-        v => v.name.includes('Google US English'),
-        v => v.name.includes('Microsoft Zira'),
-        v => v.lang.startsWith('en'),
-    ];
-
-    for (const test of priorities) {
-        const match = voices.find(test);
-        if (match) {
-            cachedVoice = match;
-            return match;
-        }
-    }
-    return null;
-}
-
-speechSynthesis.addEventListener('voiceschanged', () => {
-    cachedVoice = null;
-    getBestVoice();
-});
-
-function speak(text, rate = 0.8) {
-    speechSynthesis.cancel();
-    isSpeaking = true;
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = rate;
-    utterance.pitch = 1.05;
-    utterance.volume = 1;
-
-    const voice = getBestVoice();
-    if (voice) utterance.voice = voice;
-
-    utterance.onend = () => { isSpeaking = false; };
-    utterance.onerror = () => { isSpeaking = false; };
-
-    speechSynthesis.speak(utterance);
-}
-
 function speakCurrentWord() {
     speak(shuffledWords[currentWordIndex], 0.7);
 }
@@ -251,93 +184,9 @@ function checkAnswer() {
 }
 
 // =====================================================================
-// Sticker board
+// Sticker board (wired by board.js; confetti lives in confetti.js)
 // =====================================================================
-function openBoard() {
-    renderBoard(state, boardGridEl);
-    if (boardProgressEl) {
-        boardProgressEl.textContent =
-            earnedCount(state) + ' of ' + STICKERS.length + ' stickers collected';
-    }
-    boardOverlay.classList.add('open');
-}
-
-function closeBoard() {
-    boardOverlay.classList.remove('open');
-    wordInput.focus();
-}
-
-// =====================================================================
-// Confetti
-// =====================================================================
-const confettiParticles = [];
-const confettiColors = ['#ff69b4', '#ff1493', '#da70d6', '#ba55d3', '#9370db', '#ff6b9d', '#ffd700', '#00bfff', '#7ee8a2', '#ffb86b'];
-
-class ConfettiParticle {
-    constructor() {
-        this.x = Math.random() * canvas.width;
-        this.y = -20;
-        this.size = Math.random() * 15 + 10;
-        this.color = confettiColors[Math.floor(Math.random() * confettiColors.length)];
-        this.speedY = Math.random() * 3 + 2;
-        this.speedX = Math.random() * 4 - 2;
-        this.rotation = Math.random() * 360;
-        this.rotationSpeed = Math.random() * 10 - 5;
-        this.opacity = 1;
-        this.shape = Math.random() > 0.5 ? 'rect' : 'circle';
-    }
-
-    update() {
-        this.y += this.speedY;
-        this.x += this.speedX;
-        this.rotation += this.rotationSpeed;
-        this.speedY += 0.1;
-        if (this.y > canvas.height - 100) this.opacity -= 0.02;
-    }
-
-    draw() {
-        ctx.save();
-        ctx.translate(this.x, this.y);
-        ctx.rotate(this.rotation * Math.PI / 180);
-        ctx.globalAlpha = this.opacity;
-        ctx.fillStyle = this.color;
-        if (this.shape === 'rect') {
-            ctx.fillRect(-this.size / 2, -this.size / 4, this.size, this.size / 2);
-        } else {
-            ctx.beginPath();
-            ctx.arc(0, 0, this.size / 2, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        ctx.restore();
-    }
-}
-
-let confettiAnimationId = null;
-
-function launchConfetti() {
-    confettiParticles.length = 0;
-    for (let i = 0; i < 100; i++) {
-        setTimeout(() => confettiParticles.push(new ConfettiParticle()), i * 20);
-    }
-    if (!confettiAnimationId) animateConfetti();
-}
-
-function animateConfetti() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    for (let i = confettiParticles.length - 1; i >= 0; i--) {
-        const particle = confettiParticles[i];
-        particle.update();
-        particle.draw();
-        if (particle.y > canvas.height || particle.opacity <= 0) {
-            confettiParticles.splice(i, 1);
-        }
-    }
-    if (confettiParticles.length > 0) {
-        confettiAnimationId = requestAnimationFrame(animateConfetti);
-    } else {
-        confettiAnimationId = null;
-    }
-}
+const board = setupBoard(() => state, { onClose: () => wordInput.focus() });
 
 // =====================================================================
 // Event listeners
@@ -352,9 +201,6 @@ goBtn.addEventListener('click', () => {
     checkAnswer();
     wordInput.focus();
 });
-
-boardBtn.addEventListener('click', openBoard);
-boardCloseBtn.addEventListener('click', closeBoard);
 
 // Speak the next letter after each correct keystroke
 wordInput.addEventListener('input', () => {
@@ -373,7 +219,7 @@ wordInput.addEventListener('input', () => {
 
 // Keep input focused — but not while the board is open or when clicking controls.
 document.addEventListener('click', (e) => {
-    if (boardOverlay.classList.contains('open')) return;
+    if (board.isOpen()) return;
     if (e.target.closest('button')) return;
     wordInput.focus();
 });
