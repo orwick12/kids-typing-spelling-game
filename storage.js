@@ -9,7 +9,8 @@ function defaultState() {
         totalWords: 0,    // lifetime correctly-spelled words (Spelling)
         totalRounds: 0,   // lifetime completed rounds (both games)
         totalPops: 0,     // lifetime balloons popped (Balloon Pop)
-        speed: 'slow'     // Balloon Pop speed level: 'slow' | 'medium' | 'fast'
+        speed: 'slow',    // Balloon Pop speed level: 'slow' | 'medium' | 'fast'
+        totalNotes: 0     // lifetime notes played (Letter Piano)
     };
 }
 

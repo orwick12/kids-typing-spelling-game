@@ -55,18 +55,20 @@ console.log('storage.js');
 check('default state shape', () => {
     const s = storage.defaultState();
     assert.deepStrictEqual(s, {
-        stickers: {}, totalWords: 0, totalRounds: 0, totalPops: 0, speed: 'slow'
+        stickers: {}, totalWords: 0, totalRounds: 0,
+        totalPops: 0, speed: 'slow', totalNotes: 0
     });
 });
 check('old saves migrate to new defaults', () => {
-    // A v2-shape save (no totalPops/speed) must load with sensible defaults
-    // and keep its shared stickers — no data loss for existing players.
+    // A v2-shape save (no totalPops/speed/totalNotes) must load with sensible
+    // defaults and keep its shared stickers — no data loss for existing players.
     store[storage.STORAGE_KEY] = JSON.stringify({
         stickers: { '⭐': 3 }, totalWords: 12, totalRounds: 2
     });
     const loaded = storage.loadState();
     assert.strictEqual(loaded.totalPops, 0);
     assert.strictEqual(loaded.speed, 'slow');
+    assert.strictEqual(loaded.totalNotes, 0);
     assert.strictEqual(loaded.stickers['⭐'], 3);
     assert.strictEqual(loaded.totalWords, 12);
 });

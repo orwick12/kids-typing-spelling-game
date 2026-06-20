@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Letter Piano!</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="piano">
+    <a id="home-btn" href="index.html" aria-label="Back to games">🏠</a>
+    <button id="board-btn" aria-label="See my stickers">🏆</button>
+
+    <!-- Song menu (landing view) -->
+    <div id="song-menu">
+        <h1 id="piano-title">Pick a Song!</h1>
+        <div id="song-tiles"><!-- filled by piano.js --></div>
+    </div>
+
+    <!-- Piano view (shown after picking a song / free play) -->
+    <div id="piano-view" hidden>
+        <button id="back-btn" aria-label="Back to songs">🔙</button>
+        <h2 id="now-playing"></h2>
+        <div id="piano-progress" aria-hidden="true"><!-- pips filled by piano.js --></div>
+        <div id="piano"><!-- keys built by piano.js --></div>
+    </div>
+
+    <!-- Sticker "ta-da" reveal -->
+    <div id="sticker-reveal" aria-hidden="true">
+        <div id="sticker-reveal-card">
+            <p class="sticker-reveal-label">You earned a sticker!</p>
+            <span id="sticker-reveal-face">⭐</span>
+        </div>
+    </div>
+
+    <!-- Shared sticker collection board -->
+    <div id="board-overlay" aria-hidden="true">
+        <div id="board-card">
+            <h2>My Stickers</h2>
+            <p id="board-progress"></p>
+            <div id="sticker-board"></div>
+            <button id="board-close">Done</button>
+        </div>
+    </div>
+
+    <!-- Confetti / puffs overlay -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Load order: data + shared engine before the game loop -->
+    <script src="storage.js"></script>
+    <script src="stickers.js"></script>
+    <script src="tts.js"></script>
+    <script src="confetti.js"></script>
+    <script src="sounds.js"></script>
+    <script src="board.js"></script>
+    <script src="songs.js"></script>
+    <script src="piano-logic.js"></script>
+    <script src="piano.js"></script>
+</body>
+</html>

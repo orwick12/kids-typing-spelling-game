@@ -1,7 +1,7 @@
 # Status — Kids Typing + Spelling Game
 
 ## Current milestone
-Game Hub + Balloon Pop (built, tests green, pending human visual check)
+Letter Piano — 3rd hub game (built, tests green, pending human visual check)
 
 ## What's done
 - Repo + GitHub Project board created
@@ -35,9 +35,23 @@ Game Hub + Balloon Pop (built, tests green, pending human visual check)
   - Storage extended with `totalPops` + `speed`; old saves migrate cleanly.
   - Automated tests: logic.test.js (13) + game-flow.test.js (22) + balloon-logic.test.js (12)
     + balloon-flow.test.js (19) = 66 checks, all green.
+- **Letter Piano (2026-06-19):**
+  - Third game in the hub (🎹 tile added to the home page). Born from playtesting:
+    she liked Balloon Pop ≫ the typing game, so this keeps the arcade letter-finding but
+    rewards her with making a real song.
+  - `piano.html` + `piano.js`: a 7-key piano labeled with note-letters C–B. Press the
+    matching letter key (or tap) to play a note. Song menu (⭐ Twinkle / 🐑 Mary /
+    🚜 Old MacDonald / 🐶 BINGO) + 🎹 Free Play.
+  - Song mode: the next key glows + bounces; the correct key advances the tune (confetti
+    puff + progress pip), any other key still sounds (no failure). Finishing a song → shared
+    sticker. Free play → a sticker every 25 notes.
+  - Notes are **synthesized** in WebAudio (`sounds.js` `playNote` + frequency table in
+    `piano-logic.js`) — still zero audio files. Pure logic/data in `piano-logic.js` / `songs.js`.
+  - Storage gained `totalNotes`; old saves migrate cleanly.
+  - Automated tests now total **86 checks** (added piano-logic 9 + piano-flow 11), all green.
 
 ## In progress
-- Human visual check in Chrome (all three pages), then user testing with daughter
+- Human visual/audio check in Chrome (all four pages), then user testing with daughter
 
 ## Risks / unknowns
 - Device target (desktop keyboard vs tablet)

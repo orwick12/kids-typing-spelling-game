@@ -61,3 +61,32 @@ reusing the existing engine.
 When adding to working code, the first move isn't the new feature — it's making the
 old code safe to build on, with the existing tests proving you didn't break it. And the
 cheapest fix for "what if it's too hard for her" was turning the fear into a setting.
+
+## 2026-06-19 — Letter Piano (3rd game, driven by playtest data)
+
+**What I set out to do:** after my daughter played the games, she liked Balloon Pop far
+more than the typing game. So instead of guessing what to build next, I let that signal
+steer it: keep the arcade letter-finding she loved, but make the reward *making a real
+song*. The result is a letter-labeled piano that plays kids' songs as she finds the keys.
+
+**What worked well**
+- *Let playtest feedback pick the roadmap.* The "she liked the arcade one more" comment
+  was the most valuable design input of the whole project — more than any feature idea I
+  had. I wrote it down as a durable preference (no-failure, no-reading, single-input,
+  instant reward) and every new idea got measured against it. The piano won because it
+  hits all of those *and* sneaks in the same letter-finding skill.
+- *The mechanic that's impossible to lose.* "Any key always sounds, but only the right key
+  advances the song" is the whole game in one sentence. It means there's no wrong note —
+  exploration always sounds musical, and the tune just *emerges* when she finds the right
+  keys quickly. Designing for "can't fail" made the rules simpler, not more complex.
+- *Synthesis over assets, again.* Real piano notes without shipping a single audio file —
+  WebAudio oscillators + an envelope. Same move as the "pop" sound. Keeps the whole thing
+  double-click-to-run with zero dependencies, and made the pitch table unit-testable.
+- *The test pattern is now a habit.* Third game, third time reusing the same two-layer
+  approach: pure logic in its own module + a vm-sandbox "flow" test that loads the real
+  page and plays a whole song. 86 automated checks across the project before opening Chrome.
+
+**Takeaway**
+The best feature idea came from watching a 4-year-old play, not from brainstorming. Ship
+something small, watch what lands, and let the winner tell you what to build next — the
+data beats the plan.
