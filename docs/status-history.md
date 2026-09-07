@@ -1,3 +1,12 @@
+# Status history (archived)
+
+`STATUS.md` was retired on 2026-09-07 during the project-standard migration — its role (running
+project status) is now `tasks/handoff.md`, newest entry on top. This is the verbatim content of
+the last `STATUS.md`, kept for history. "Next 3 priorities" moved to `tasks/todo.md`; "Decisions
+made" is already recorded in full in `docs/adr/`, not duplicated here.
+
+---
+
 # Status — Kids Typing + Spelling Game
 
 ## Current milestone

@@ -1,5 +1,31 @@
 # Handoff log
 
+## 2026-09-07 — main (D5a project-standard migration)
+
+**Status / where we are:** No product work this session — this is a house-layout migration
+(`~/.agents/project-standard.md`). Added `AGENTS.md`/`CLAUDE.md` (none existed before), added a
+`Makefile` (`make check` = syntax-check every script + run all 6 test suites), retired
+`STATUS.md` (it duplicated this handoff; its content is folded in below and archived verbatim at
+`docs/status-history.md`), moved `learning.md` → `docs/learning.md`, and moved the finished
+Letter Piano implementation plan out of `tasks/todo.md` into `docs/plans/`. Product status is
+unchanged from the entry below: all three games built, 86 automated checks green, still waiting
+on the human Chrome pass with the daughter.
+
+**Current focus:** Same as below — human testing, not an agent.
+
+**Next steps:** See `tasks/todo.md` (carries forward "Next 3 priorities" from the retired
+`STATUS.md`: test with daughter and gather feedback, iterate on it, then consider
+categories/tiers if she masters the current words).
+
+**Needs Brian (you):** the human play-test — same gating step as below, still not done.
+
+**Can be done autonomously:** repo hygiene (this migration); no product work until play-test
+feedback exists.
+
+**Blockers:** none.
+
+**Open questions:** device target (desktop keyboard vs tablet); TTS quality varies by browser.
+
 ## 2026-07-04 13:42 — main @ 095547b (clean)
 
 *(First entry — extracted from the `## Handoff` section that used to live in `STATUS.md`. `STATUS.md` keeps the project status sections; the session passdown lives here now.)*
@@ -21,7 +47,7 @@
 | Technical/architecture | `tech-architect` | "Add offline support, restructure code" |
 | Bug fixes | `qa` | "Fix the double-init race condition" |
 
-3. Per `STATUS.md`'s "Next 3 priorities": iterate on the feedback, then add categories/tiers if she masters the current words.
+3. Per `tasks/todo.md`'s "Next 3 priorities": iterate on the feedback, then add categories/tiers if she masters the current words.
 
 **Needs Brian (you):** run the actual human play-test with your daughter — this is the gating step and only you can do it. There are no outstanding known bugs.
 
